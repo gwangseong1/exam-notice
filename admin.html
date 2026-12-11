@@ -74,6 +74,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 .who{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--warn-soft);color:var(--warn);margin-bottom:6px}
 .toplink{float:right;font-size:14px;color:var(--sub)}
+.gr{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--line);color:var(--ink)}
 .card.editing-now{outline:3px solid var(--acc)}
 .btnrow{display:flex;gap:8px}
 .btnrow .btn{flex:1}
@@ -103,8 +104,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div class="add" id="form">
 <h2 id="formTitle">일정 추가</h2>
 <div class="g">
+<div><label for="f-grade">학년</label><select id="f-grade"><option value="">선택하세요</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="전체">전 학년</option></select></div>
 <div><label for="f-subj">과목</label><input id="f-subj" placeholder="예: 수학"></div>
-<div><label for="f-kind">구분</label><select id="f-kind"><option>시험</option><option>수행평가</option></select></div>
+<div class="full"><label for="f-kind">구분</label><select id="f-kind"><option>시험</option><option>수행평가</option></select></div>
 <div class="full"><label for="f-title">제목</label><input id="f-title" placeholder="예: 2학기 기말고사"></div>
 <div class="full"><label for="f-date">날짜</label><input id="f-date" type="date"></div>
 <div class="full"><label for="f-body">시험 범위·제출 방법 안내</label><textarea id="f-body" rows="3" placeholder="예: 교과서 54~98쪽, 프린트 3장"></textarea></div>
@@ -163,16 +165,16 @@ $("f-files").onchange=function(){
 
 /* ---------- 목록 ---------- */
 function render(){
- var tb="";["전체","시험","수행평가"].forEach(function(t){tb+='<button class="tab'+(t===filter?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
+ var tb="";[["전체","전체 학년"],["1","1학년"],["2","2학년"],["3","3학년"]].forEach(function(t){tb+='<button class="tab'+(t[0]===filter?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'});
  var tabs=$("tabs");tabs.innerHTML=tb;
  [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
- var arr=notices.filter(function(x){return filter==="전체"||x.kind===filter}).sort(function(a,b){
+ var arr=notices.filter(function(x){return filter==="전체"||!x.grade||x.grade==="전체"||String(x.grade)===filter}).sort(function(a,b){
   var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;return a.date<b.date?-1:a.date>b.date?1:0});
  var h="";
  arr.forEach(function(x){
   var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
   h+='<div class="card'+(x.kind==="수행평가"?' perf':'')+(x.id===editId?' editing-now':'')+'"><div class="top"><div>'
-   +'<div class="subj"><span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
+   +'<div class="subj"><span class="gr">'+(x.grade==="전체"?"전 학년":x.grade?esc(x.grade)+"학년":"학년 없음")+'</span><span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
    +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
    +'<div class="dd '+cls+'">'+lab+'</div></div>'
    +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
@@ -198,13 +200,14 @@ function resetForm(){editId=null;pending.forEach(function(f){if(f.local)URL.revo
  ["f-subj","f-title","f-date","f-body"].forEach(function(i){$(i).value=""});
  $("formTitle").textContent="일정 추가";$("save").textContent="게시하기";$("cancel").style.display="none"}
 function startEdit(x){resetForm();editId=x.id;pending=(x.files||[]).map(function(f){return{id:f.id,name:f.name,type:f.type,url:f.url}});renderPend();
- $("f-subj").value=x.subj;$("f-kind").value=x.kind;$("f-title").value=x.title;$("f-date").value=x.date;$("f-body").value=x.body||"";
+ $("f-grade").value=x.grade||"";$("f-subj").value=x.subj;$("f-kind").value=x.kind;$("f-title").value=x.title;$("f-date").value=x.date;$("f-body").value=x.body||"";
  $("formTitle").textContent="일정 수정";$("save").textContent="수정 게시하기";$("cancel").style.display="";
  render();$("form").scrollIntoView({behavior:"smooth"})}
 $("cancel").onclick=function(){resetForm();render()};
 $("save").onclick=function(){
  var s=$("f-subj").value.trim(),t=$("f-title").value.trim(),d=$("f-date").value;
- if(!s||!t||!d){alert("과목, 제목, 날짜를 입력해 주세요.");return}
+ var g=$("f-grade").value;
+ if(!g||!s||!t||!d){alert("학년, 과목, 제목, 날짜를 입력해 주세요.");return}
  setBusy(true);
  var files=[],news=pending.filter(function(f){return f.file}).length,n=0,chain=Promise.resolve();
  pending.forEach(function(f){chain=chain.then(function(){
@@ -213,7 +216,7 @@ $("save").onclick=function(){
   return b64(f.file).then(function(data){return post({action:"upload",file:{name:f.name,type:f.type,data:data}})})
    .then(function(j){files.push(j.file)})})});
  chain.then(function(){toast("게시하는 중…",0);
-  return post({action:"save",item:{id:editId,subj:s,kind:$("f-kind").value,title:t,date:d,body:$("f-body").value.trim(),files:files}})})
+  return post({action:"save",item:{id:editId,grade:g,subj:s,kind:$("f-kind").value,title:t,date:d,body:$("f-body").value.trim(),files:files}})})
  .then(function(){toast("✓ 게시했어요. 학생 화면에 바로 보여요.");resetForm();return refresh()})
  .catch(function(e){alert("게시하지 못했어요. "+e.message);$("toast").style.display="none"})
  .then(function(){setBusy(false)})};

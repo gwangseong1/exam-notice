@@ -20,6 +20,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.grade{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px 0;font-size:17px;font-weight:700}
+.grade.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick{text-align:center;color:var(--sub);padding:28px 0;font-size:15px}
+.gr{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--line);color:var(--ink)}
 .tab{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-size:15px}
 .tab.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:14px 16px;margin-bottom:12px}
@@ -75,13 +80,18 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <main>
 <h1>시험·수행평가 안내판</h1>
 <p class="sub" id="today"></p>
+<div class="grades" id="grades" role="group" aria-label="학년 선택">
+ <button class="grade" data-g="1">1학년</button><button class="grade" data-g="2">2학년</button><button class="grade" data-g="3">3학년</button>
+</div>
 <div class="tabs" id="tabs"></div>
 <div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
 <p class="note" id="note">일정은 바뀔 수 있으니 선생님 공지도 꼭 함께 확인하세요. 사진·PDF는 눌러서 크게 보거나 내려받을 수 있어요.</p>
 <p class="foot">글꼴: Noto Sans KR (Google Fonts, SIL Open Font License)</p>
 </main>
 <script>
-var NOTICES=[], filter="전체";
+var NOTICES=[], filter="전체", GRADE_KEY="exam-notice-grade", grade="";
+/* 학년: 주소 뒤 ?grade=2 가 있으면 그 학년, 아니면 지난번에 고른 학년 */
+(function(){var m=location.search.match(/grade=([123])/);if(m)grade=m[1];else{try{grade=localStorage.getItem(GRADE_KEY)||""}catch(e){}}})();
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function iso(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -96,23 +106,28 @@ function attHtml(fs){return fs.map(function(f){var im=(f.type||"").indexOf("imag
  return '<div class="at">'+(im?'<a href="'+esc(view(f))+'" target="_blank" rel="noopener"><img src="'+esc(thumb(f))+'" alt="'+esc(f.name)+'" referrerpolicy="no-referrer" loading="lazy"></a>'
   :'<a class="pdf" href="'+esc(view(f))+'" target="_blank" rel="noopener">PDF · '+esc(f.name)+'</a>')+'</div>'}).join("")}
 
+function renderGrades(){[].forEach.call(document.querySelectorAll(".grade"),function(b){
+ b.classList.toggle("on",b.getAttribute("data-g")===grade);
+ b.onclick=function(){grade=b.getAttribute("data-g");try{localStorage.setItem(GRADE_KEY,grade)}catch(e){}renderGrades();render()}})}
+renderGrades();
 function render(){
+ if(!grade){$("tabs").innerHTML="";$("list").innerHTML='<div class="pick">👆 내 학년을 골라 주세요</div>';return}
  var tb="";["전체","시험","수행평가"].forEach(function(t){tb+='<button class="tab'+(t===filter?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
  var tabs=$("tabs");tabs.innerHTML=tb;
  [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
- var arr=NOTICES.filter(function(x){return filter==="전체"||x.kind===filter}).sort(function(a,b){
+ var arr=NOTICES.filter(function(x){return (!x.grade||x.grade==="전체"||String(x.grade)===grade)&&(filter==="전체"||x.kind===filter)}).sort(function(a,b){
   var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;
   return pa?(a.date<b.date?1:-1):(a.date<b.date?-1:a.date>b.date?1:0)});
  var h="";
  arr.forEach(function(x){
   var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
   h+='<div class="card'+(x.kind==="수행평가"?' perf':'')+'"><div class="top"><div>'
-   +'<div class="subj"><span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
+   +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
    +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
    +'<div class="dd '+cls+'">'+lab+'</div></div>'
    +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
    +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')+'</div>'});
- $("list").innerHTML=h||'<div class="empty">등록된 일정이 없어요.</div>';
+ $("list").innerHTML=h||'<div class="empty">'+grade+'학년 일정이 아직 없어요.</div>';
 }
 
 /* ---------- 일정 불러오기 ----------

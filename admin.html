@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>선생님용 · 일정 게시</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#f3f6f3;--card:#fff;--ink:#1b2a22;--sub:#5d6e64;--line:#d6dfd8;--acc:#1f7a54;--acc-ink:#fff;--soft:#e2f1e9;--hot:#d6402f;--hot-soft:#fbe5e1;--blue:#2c5fb3;--blue-soft:#e3ecfa;--warn:#8a5a00;--warn-soft:#fff3d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101814;--card:#18231d;--ink:#eaf3ed;--sub:#97aa9e;--line:#2a3a31;--acc:#5fcf9b;--acc-ink:#0c1511;--soft:#1f3328;--hot:#ff7a68;--hot-soft:#3a1f1b;--blue:#8db4f5;--blue-soft:#1c2a42;--warn:#ffcf70;--warn-soft:#3a2f14}}
+:root[data-theme="dark"]{--bg:#101814;--card:#18231d;--ink:#eaf3ed;--sub:#97aa9e;--line:#2a3a31;--acc:#5fcf9b;--acc-ink:#0c1511;--soft:#1f3328;--hot:#ff7a68;--hot-soft:#3a1f1b;--blue:#8db4f5;--blue-soft:#1c2a42;--warn:#ffcf70;--warn-soft:#3a2f14}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.55}
+main{max-width:640px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:clamp(26px,7vw,34px);font-weight:900;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--sub);margin:0 0 18px;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-size:15px}
+.tab.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card.perf{border-left-color:var(--acc)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.subj{font-size:14px;color:var(--sub);font-weight:500}
+.title{font-size:18px;font-weight:700;margin:2px 0}
+.dd{flex:none;min-width:64px;text-align:center;border-radius:10px;padding:5px 8px;font-weight:900;font-size:17px;background:var(--soft);color:var(--acc)}
+.dd.near{background:var(--hot-soft);color:var(--hot)}
+.dd.past{background:var(--line);color:var(--sub)}
+.date{font-size:14px;color:var(--sub)}
+.body{margin:8px 0 0;white-space:pre-wrap;font-size:15px}
+.acts{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}
+.lnk{background:none;border:0;padding:4px 0;color:var(--sub);font-size:14px;text-decoration:underline}
+.lnk.del{color:var(--hot)}
+.kind{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--blue-soft);color:var(--blue)}
+.perf .kind{background:var(--soft);color:var(--acc)}
+.add{display:none;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;margin-top:22px}
+.editing .add{display:block}
+.add h2{font-size:17px;margin:0 0 12px}
+.g{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.add label{display:block;font-size:13px;color:var(--sub);margin-bottom:3px}
+.add input,.add select,.add textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;font-size:15px}
+.full{grid-column:1/-1}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:12px;font-weight:700;font-size:16px;width:100%;margin-top:12px}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.empty{text-align:center;color:var(--sub);padding:30px 0}
+.note{font-size:13px;color:var(--sub);margin-top:18px}
+.hint{font-size:12px;color:var(--hot);margin-top:4px}
+.att{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.at{position:relative}
+.at a{display:block;color:var(--ink);text-decoration:none}
+.at img{height:76px;width:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:var(--bg)}
+.at .pdf{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;background:var(--bg);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at .rm{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:14px;line-height:22px;padding:0}
+.banner{display:none;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.editing .banner{display:block}
+.banner .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.banner button{border:1.5px solid currentColor;background:none;color:inherit;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700}
+.mode{display:block;margin:28px auto 0;background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline}
+.foot{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px}
+.dlg h2{margin:0 0 6px;font-size:19px}
+.dlg ol{margin:6px 0 12px;padding-left:20px;font-size:14px;color:var(--sub)}
+.dlg textarea{width:100%;height:170px;border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace}
+.dlg .files a{display:block;font-size:14px;color:var(--blue);margin:4px 0}
+.dlg .two{display:flex;gap:8px}
+
+.who{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--warn-soft);color:var(--warn);margin-bottom:6px}
+.new{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--warn-soft);color:var(--warn)}
+.card.editing-now{outline:3px solid var(--acc)}
+.btnrow{display:flex;gap:8px}
+.btnrow .btn{flex:1}
+.toplink{float:right;font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body class="editing">
+<main>
+<a class="toplink" href="./" target="_blank" rel="noopener">학생 화면 보기 →</a>
+<span class="who">선생님용</span>
+<h1>일정 게시</h1>
+<p class="sub" id="today"></p>
+
+<div class="banner" id="banner">
+ <b id="status"></b>
+ <div id="statusDesc"></div>
+ <div class="row">
+  <button id="export">게시하기 (notices.js 내려받기)</button>
+  <button id="discard">변경 취소</button>
+ </div>
+</div>
+
+<div class="add" id="form">
+<h2 id="formTitle">일정 추가</h2>
+<div class="g">
+<div><label for="f-subj">과목</label><input id="f-subj" placeholder="예: 수학"></div>
+<div><label for="f-kind">구분</label><select id="f-kind"><option>시험</option><option>수행평가</option></select></div>
+<div class="full"><label for="f-title">제목</label><input id="f-title" placeholder="예: 2학기 기말고사"></div>
+<div class="full"><label for="f-date">날짜</label><input id="f-date" type="date"></div>
+<div class="full"><label for="f-body">시험 범위·제출 방법 안내</label><textarea id="f-body" rows="3" placeholder="예: 교과서 54~98쪽, 프린트 3장"></textarea></div>
+<div class="full"><label for="f-files">사진·PDF 첨부 (여러 개 가능, 파일당 20MB)</label><input id="f-files" type="file" accept="image/*,application/pdf" multiple>
+ <div class="hint">이름·학번·얼굴이 보이는 사진은 올리지 마세요.</div>
+ <div class="hint" id="f-mem" style="display:none;color:var(--sub)">이 브라우저에서는 새로고침하면 새 첨부가 사라져요. 게시할 때 파일을 꼭 내려받으세요.</div>
+ <div class="att" id="f-pend"></div></div>
+</div>
+<div class="btnrow">
+ <button class="btn" id="save">추가하기</button>
+ <button class="btn ghost" id="cancel" style="display:none">수정 취소</button>
+</div>
+</div>
+
+<h2 style="font-size:17px;margin:26px 0 12px">등록된 일정</h2>
+<div class="tabs" id="tabs"></div>
+<div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
+
+<p class="note">이 페이지에서 바꾼 내용은 이 기기의 브라우저에만 임시로 저장돼요. ‘게시하기’로 받은 notices.js를 GitHub에 올려야 학생 화면에 보여요. 다른 사람이 이 주소를 열어도 학생 화면은 바뀌지 않아요.</p>
+<p class="foot">글꼴: Noto Sans KR (Google Fonts, SIL Open Font License)</p>
+</main>
+
+<dialog id="exp"><div class="dlg">
+ <h2>게시하기</h2>
+ <ol>
+  <li>아래 <b>notices.js 내려받기</b>를 눌러요.</li>
+  <li>GitHub 저장소 → <b>Add file → Upload files</b>에 notices.js를 끌어다 놓고 Commit해요. 같은 이름이라 기존 파일이 바뀌어요.</li>
+  <li id="exp-step3">아래 첨부 파일들을 내려받아 저장소의 <b>files</b> 폴더에 들어가서 Upload files로 올려요.</li>
+  <li>1~2분 뒤(길면 10분) 학생 화면에 반영돼요.</li>
+ </ol>
+ <button class="btn" id="dl">notices.js 내려받기</button>
+ <div class="files" id="exp-files" style="margin-top:10px"></div>
+ <button class="btn ghost" id="exp-close">닫기</button>
+</div></dialog>
+
+<input type="file" id="card-file" accept="image/*,application/pdf" multiple hidden>
+
+<script>
+var WORK_KEY="exam-notice-admin-work";
+var published=[], work=[], filter="전체", pending=[], editId=null, cardId=null;
+function $(id){return document.getElementById(id)}
+function load(k,def){try{var s=localStorage.getItem(k);return s?JSON.parse(s):def}catch(e){return def}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function saveWork(){store(WORK_KEY,work);status()}
+function findWork(id){return work.filter(function(x){return x.id===id})[0]}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function iso(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function dday(ds){var p=ds.split("-"),t=new Date(p[0],p[1]-1,p[2]),n=new Date();n=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((t-n)/864e5)}
+function fmt(ds){var p=ds.split("-"),d=new Date(p[0],p[1]-1,p[2]);return(+p[1])+"월 "+(+p[2])+"일 ("+"일월화수목금토"[d.getDay()]+")"}
+$("today").textContent="오늘은 "+fmt(iso(0))+"이에요. 일정을 고친 뒤 ‘게시하기’를 눌러 주세요.";
+
+/* ---------- 첨부 파일 (게시 전까지 이 기기에 보관) ---------- */
+var DB=null, URLS={};
+try{
+ var rq=indexedDB.open("exam-notice-files",1);
+ rq.onupgradeneeded=function(){rq.result.createObjectStore("f",{keyPath:"id"})};
+ rq.onsuccess=function(){DB=rq.result;$("f-mem").style.display="none";
+  var g=DB.transaction("f","readonly").objectStore("f").getAll();
+  g.onsuccess=function(){g.result.forEach(function(x){URLS[x.id]=URL.createObjectURL(x.blob)});render()}};
+ rq.onerror=function(){$("f-mem").style.display=""};
+}catch(e){$("f-mem").style.display=""}
+function putFile(f){return new Promise(function(res,rej){
+ if(f.size>2e7||!(/^image\//.test(f.type)||f.type==="application/pdf"))return rej();
+ var id="f"+Date.now()+Math.random().toString(36).slice(2,7);
+ if(!DB){URLS[id]=URL.createObjectURL(f);return res({id:id,name:f.name,type:f.type})}
+ var tx;try{tx=DB.transaction("f","readwrite")}catch(e){return rej()}
+ tx.objectStore("f").put({id:id,blob:f,name:f.name,type:f.type});
+ tx.oncomplete=function(){URLS[id]=URL.createObjectURL(f);res({id:id,name:f.name,type:f.type})};
+ tx.onerror=function(){rej()}})}
+function dropFile(f){if(!f||!f.id)return;
+ if(DB){try{DB.transaction("f","readwrite").objectStore("f").delete(f.id)}catch(e){}}
+ if(URLS[f.id]){URL.revokeObjectURL(URLS[f.id]);delete URLS[f.id]}}
+function upload(files,cb){var list=[].slice.call(files),out=[],n=list.length;if(!n)return;
+ list.forEach(function(f){putFile(f).then(function(r){out.push(r)},function(){
+  alert(f.name+" 을(를) 첨부하지 못했어요. 20MB 이하의 사진 또는 PDF인지 확인해 주세요.")}).then(function(){if(--n===0)cb(out)})})}
+function fileUrl(f){return f.url||URLS[f.id]||""}
+function attHtml(fs,key){return fs.map(function(f,k){var u=esc(fileUrl(f)),im=(f.type||"").indexOf("image/")===0;
+ return '<div class="at">'+(im?'<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="'+esc(f.name)+'"></a>'
+  :'<a class="pdf" href="'+u+'" target="_blank" rel="noopener">PDF · '+esc(f.name)+'</a>')
+  +'<button class="rm" aria-label="첨부 삭제" data-r="'+esc(key)+'" data-k="'+k+'">×</button></div>'}).join("")}
+function bindRm(root){[].forEach.call(root.querySelectorAll(".rm"),function(b){b.onclick=function(){
+ var key=b.getAttribute("data-r"),k=+b.getAttribute("data-k");
+ if(key==="p"){pending.splice(k,1);renderPend();return}
+ var x=findWork(key);if(!x)return;var f=x.files.splice(k,1)[0];dropFile(f);saveWork();render()}})}
+function renderPend(){var p=$("f-pend");p.innerHTML=attHtml(pending,"p");bindRm(p)}
+$("f-files").onchange=function(){var t=this;upload(t.files,function(o){pending=pending.concat(o);t.value="";renderPend()})};
+$("card-file").onchange=function(){var t=this,x=findWork(cardId);upload(t.files,function(o){if(x)x.files=(x.files||[]).concat(o);t.value="";saveWork();render()})};
+
+/* ---------- 게시용 데이터로 바꾸기 ---------- */
+function toPublish(list,need){return list.map(function(x){return{id:x.id,subj:x.subj,kind:x.kind,title:x.title,date:x.date,body:x.body||"",
+ files:(x.files||[]).map(function(f){if(f.url)return{name:f.name,url:f.url,type:f.type};if(need)need.push(f);
+  return{name:f.name,url:"files/"+encodeURIComponent(f.name),type:f.type}})}})}
+function changed(){return JSON.stringify(toPublish(work))!==JSON.stringify(toPublish(published))}
+function isNew(x){var p=published.filter(function(y){return y.id===x.id})[0];return !p||JSON.stringify(toPublish([p]))!==JSON.stringify(toPublish([x]))}
+function status(){
+ var c=changed();
+ $("status").textContent=c?"게시 안 된 변경 사항이 있어요":"학생 화면과 같은 상태예요";
+ $("statusDesc").textContent=c?"‘게시하기’로 notices.js를 내려받아 GitHub에 올려야 학생들에게 보여요.":"일정을 추가하거나 고치면 여기에서 게시할 수 있어요.";
+ $("export").disabled=!c;$("discard").disabled=!c;$("export").style.opacity=c?1:.4;$("discard").style.opacity=c?1:.4}
+
+/* ---------- 목록 ---------- */
+function render(){
+ var tb="";["전체","시험","수행평가"].forEach(function(t){tb+='<button class="tab'+(t===filter?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
+ var tabs=$("tabs");tabs.innerHTML=tb;
+ [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
+ var arr=work.filter(function(x){return filter==="전체"||x.kind===filter}).sort(function(a,b){
+  var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;return a.date<b.date?-1:a.date>b.date?1:0});
+ var h="";
+ arr.forEach(function(x){
+  var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
+  h+='<div class="card'+(x.kind==="수행평가"?' perf':'')+(x.id===editId?' editing-now':'')+'"><div class="top"><div>'
+   +'<div class="subj"><span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+(isNew(x)?'<span class="new">게시 전</span>':'')+'</div>'
+   +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
+   +'<div class="dd '+cls+'">'+lab+'</div></div>'
+   +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
+   +(fs.length?'<div class="att">'+attHtml(fs,x.id)+'</div>':'')
+   +'<div class="acts"><button class="lnk" data-a="edit" data-i="'+esc(x.id)+'">수정</button>'
+   +'<button class="lnk" data-a="att" data-i="'+esc(x.id)+'">사진·PDF 첨부</button>'
+   +'<button class="lnk del" data-a="del" data-i="'+esc(x.id)+'">삭제</button></div></div>'});
+ var l=$("list");
+ l.innerHTML=h||'<div class="empty">등록된 일정이 없어요. 위에서 추가해 보세요.</div>';
+ [].forEach.call(l.querySelectorAll(".lnk"),function(b){b.onclick=function(){
+  var id=b.getAttribute("data-i"),a=b.getAttribute("data-a"),x=findWork(id);if(!x)return;
+  if(a==="att"){cardId=id;$("card-file").click();return}
+  if(a==="edit"){startEdit(x);return}
+  if(!confirm('"'+x.title+'" 일정을 삭제할까요?'))return;
+  (x.files||[]).forEach(dropFile);work=work.filter(function(y){return y!==x});
+  if(editId===id)resetForm();saveWork();render()}});
+ bindRm(l);status();
+}
+
+/* ---------- 추가·수정 ---------- */
+function resetForm(){editId=null;pending=[];renderPend();
+ ["f-subj","f-title","f-date","f-body"].forEach(function(i){$(i).value=""});
+ $("formTitle").textContent="일정 추가";$("save").textContent="추가하기";$("cancel").style.display="none"}
+function startEdit(x){editId=x.id;pending=(x.files||[]).slice();renderPend();
+ $("f-subj").value=x.subj;$("f-kind").value=x.kind;$("f-title").value=x.title;$("f-date").value=x.date;$("f-body").value=x.body||"";
+ $("formTitle").textContent="일정 수정";$("save").textContent="수정 저장";$("cancel").style.display="";
+ render();$("form").scrollIntoView({behavior:"smooth"})}
+$("cancel").onclick=function(){resetForm();render()};
+$("save").onclick=function(){
+ var s=$("f-subj").value.trim(),t=$("f-title").value.trim(),d=$("f-date").value;
+ if(!s||!t||!d){alert("과목, 제목, 날짜를 입력해 주세요.");return}
+ var v={subj:s,kind:$("f-kind").value,title:t,date:d,body:$("f-body").value.trim(),files:pending};
+ if(editId){var x=findWork(editId);if(x)Object.assign(x,v)}
+ else work.push(Object.assign({id:"n"+Date.now()},v));
+ resetForm();saveWork();render()};
+
+$("discard").onclick=function(){
+ if(!confirm("게시하지 않은 변경 사항을 모두 버리고 학생 화면과 같게 되돌릴까요?"))return;
+ work.forEach(function(x){(x.files||[]).forEach(function(f){if(!f.url)dropFile(f)})});
+ work=clone(published);resetForm();saveWork();render()};
+
+/* ---------- 게시하기 ---------- */
+function stamp(){var d=new Date();return iso(0)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+$("export").onclick=function(){
+ var need=[],out=toPublish(work,need);
+ var code="/* 시험·수행평가 일정 데이터\n   선생님 페이지(admin.html)의 '게시하기'로 만든 파일이에요.\n   ※ 이름·학번·연락처 같은 개인정보는 넣지 마세요. */\n"
+  +"window.NOTICES_UPDATED = "+JSON.stringify(stamp())+";\n"
+  +"window.NOTICES = [\n"+out.map(function(o){return" "+JSON.stringify(o)}).join(",\n")+"\n];\n";
+ $("dl").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+  a.download="notices.js";document.body.appendChild(a);a.click();a.remove()};
+ $("exp-step3").style.display=need.length?"":"none";
+ $("exp-files").innerHTML=need.map(function(f){return'<a href="'+esc(URLS[f.id]||"")+'" download="'+esc(f.name)+'">⬇ 첨부: '+esc(f.name)+'</a>'}).join("");
+ $("exp").showModal()};
+$("exp-close").onclick=function(){$("exp").close()};
+
+/* ---------- 게시된 일정 불러오기 ---------- */
+var sc=document.createElement("script");
+sc.src="notices.js?t="+Date.now();
+sc.onload=function(){published=clone(window.NOTICES||[]);work=load(WORK_KEY,null)||clone(published);render()};
+sc.onerror=function(){published=[];work=load(WORK_KEY,null)||[];render();
+ alert("notices.js를 불러오지 못했어요. admin.html과 같은 폴더에 notices.js가 있는지 확인해 주세요.")};
+document.head.appendChild(sc);
+</script>
+</body>
+</html>

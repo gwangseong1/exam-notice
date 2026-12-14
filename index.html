@@ -24,6 +24,28 @@ button{cursor:pointer}
 .grade{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px 0;font-size:17px;font-weight:700}
 .grade.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pick{text-align:center;color:var(--sub);padding:28px 0;font-size:15px}
+.subjbar{margin:-6px 0 14px}
+.sbtn{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:4px 0}
+.chips{display:none;margin-top:8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.chips.open{display:block}
+.chips p{margin:0 0 8px;font-size:13px;color:var(--sub)}
+.chipwrap{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--acc);background:var(--soft);color:var(--acc);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700}
+.chip.off{border-color:var(--line);background:none;color:var(--sub);text-decoration:line-through;font-weight:400}
+.chips .all{margin-top:10px}
+.views{display:flex;justify-content:flex-end;gap:4px;margin:-8px 0 10px}
+.vbtn{border:0;background:none;color:var(--sub);font-size:13px;padding:4px 8px;border-radius:8px}
+.vbtn.on{background:var(--card);color:var(--ink);font-weight:700;border:1px solid var(--line)}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.grp.done{opacity:.6}
+.ghead{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:14px 16px;text-align:left}
+.gname{font-size:18px;font-weight:700;flex:1;min-width:0}
+.gmeta{display:block;font-size:13px;color:var(--sub);font-weight:400;margin-top:2px}
+.garrow{color:var(--sub);font-size:14px;transition:transform .15s}
+.grp.open .garrow{transform:rotate(180deg)}
+.gbody{display:none;padding:0 12px 4px}
+.grp.open .gbody{display:block}
+.gbody .card{margin-bottom:10px}
 .gr{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--line);color:var(--ink)}
 .tab{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-size:15px}
 .tab.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
@@ -84,6 +106,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  <button class="grade" data-g="1">1학년</button><button class="grade" data-g="2">2학년</button><button class="grade" data-g="3">3학년</button>
 </div>
 <div class="tabs" id="tabs"></div>
+<div class="subjbar" id="subjbar"></div>
+<div class="views" id="views"><button class="vbtn" data-v="subj">과목별</button><button class="vbtn" data-v="date">날짜순</button></div>
 <div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
 <p class="note" id="note">일정은 바뀔 수 있으니 선생님 공지도 꼭 함께 확인하세요. 사진·PDF는 눌러서 크게 보거나 내려받을 수 있어요.</p>
 <p class="foot">글꼴: Noto Sans KR (Google Fonts, SIL Open Font License)</p>
@@ -110,24 +134,67 @@ function renderGrades(){[].forEach.call(document.querySelectorAll(".grade"),func
  b.classList.toggle("on",b.getAttribute("data-g")===grade);
  b.onclick=function(){grade=b.getAttribute("data-g");try{localStorage.setItem(GRADE_KEY,grade)}catch(e){}renderGrades();render()}})}
 renderGrades();
+/* ---------- 내 과목 고르기 (선택과목용): 안 듣는 과목을 숨겨요. 학년별로 이 기기에 저장 ---------- */
+var chipsOpen=false, VIEW_KEY="exam-notice-view", view="subj", openSubj={};
+try{view=localStorage.getItem(VIEW_KEY)||"subj"}catch(e){}
+function hidKey(){return "exam-notice-hidden-"+grade}
+function getHidden(){try{return JSON.parse(localStorage.getItem(hidKey())||"[]")}catch(e){return[]}}
+function setHidden(a){try{localStorage.setItem(hidKey(),JSON.stringify(a))}catch(e){}}
+function sname(x){return String(x.subj||"").trim()}
+function renderSubjBar(list){
+ var subs=[];list.forEach(function(x){var n=sname(x);if(n&&subs.indexOf(n)<0)subs.push(n)});subs.sort();
+ var hid=getHidden().filter(function(n){return subs.indexOf(n)>=0}),bar=$("subjbar");
+ if(!subs.length){bar.innerHTML="";return}
+ bar.innerHTML='<button class="sbtn" id="sbtn">'+(hid.length?'📚 내 과목만 보는 중 ('+(subs.length-hid.length)+'/'+subs.length+')':'📚 선택과목이 있다면 내 과목만 골라 보기')+' '+(chipsOpen?'▲':'▼')+'</button>'
+  +'<div class="chips'+(chipsOpen?' open':'')+'"><p>안 듣는 과목을 눌러 끄면 그 과목 일정이 숨겨져요. 이 기기에 기억돼요.</p><div class="chipwrap">'
+  +subs.map(function(n){return'<button class="chip'+(hid.indexOf(n)>=0?' off':'')+'" data-s="'+esc(n)+'">'+esc(n)+'</button>'}).join("")
+  +'</div>'+(hid.length?'<button class="sbtn all" id="sall">모든 과목 다시 보기</button>':'')+'</div>';
+ $("sbtn").onclick=function(){chipsOpen=!chipsOpen;render()};
+ [].forEach.call(bar.querySelectorAll(".chip"),function(b){b.onclick=function(){
+  var n=b.getAttribute("data-s"),h=getHidden(),i=h.indexOf(n);if(i>=0)h.splice(i,1);else h.push(n);setHidden(h);render()}});
+ if($("sall"))$("sall").onclick=function(){setHidden([]);render()};
+}
+function cardHtml(x){
+ var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
+ return '<div class="card'+(x.kind==="수행평가"?' perf':'')+'"><div class="top"><div>'
+  +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
+  +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
+  +'<div class="dd '+cls+'">'+lab+'</div></div>'
+  +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
+  +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')+'</div>'}
 function render(){
- if(!grade){$("tabs").innerHTML="";$("list").innerHTML='<div class="pick">👆 내 학년을 골라 주세요</div>';return}
+ if(!grade){$("views").style.display="none";$("tabs").innerHTML="";$("subjbar").innerHTML="";$("list").innerHTML='<div class="pick">👆 내 학년을 골라 주세요</div>';return}
+ $("views").style.display="";
  var tb="";["전체","시험","수행평가"].forEach(function(t){tb+='<button class="tab'+(t===filter?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
  var tabs=$("tabs");tabs.innerHTML=tb;
  [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
- var arr=NOTICES.filter(function(x){return (!x.grade||x.grade==="전체"||String(x.grade)===grade)&&(filter==="전체"||x.kind===filter)}).sort(function(a,b){
+ var mine=NOTICES.filter(function(x){return !x.grade||x.grade==="전체"||String(x.grade)===grade});
+ renderSubjBar(mine);var hid=getHidden();
+ var arr=mine.filter(function(x){return hid.indexOf(sname(x))<0&&(filter==="전체"||x.kind===filter)}).sort(function(a,b){
   var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;
   return pa?(a.date<b.date?1:-1):(a.date<b.date?-1:a.date>b.date?1:0)});
  var h="";
- arr.forEach(function(x){
-  var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
-  h+='<div class="card'+(x.kind==="수행평가"?' perf':'')+'"><div class="top"><div>'
-   +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
-   +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
-   +'<div class="dd '+cls+'">'+lab+'</div></div>'
-   +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
-   +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')+'</div>'});
- $("list").innerHTML=h||'<div class="empty">'+grade+'학년 일정이 아직 없어요.</div>';
+ [].forEach.call(document.querySelectorAll(".vbtn"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===view);
+  b.onclick=function(){view=b.getAttribute("data-v");try{localStorage.setItem(VIEW_KEY,view)}catch(e){}render()}});
+ if(view==="date")arr.forEach(function(x){h+=cardHtml(x)});
+ else{
+  // 과목별로 묶기: 다가오는 일정이 가까운 과목부터
+  var groups={},order=[];
+  arr.forEach(function(x){var n=sname(x)||"기타";if(!groups[n]){groups[n]=[];order.push(n)}groups[n].push(x)});
+  function next(n){var up=groups[n].filter(function(x){return dday(x.date)>=0});return up.length?up[0].date:"9999"+groups[n][0].date}
+  order.sort(function(a,b){return next(a)<next(b)?-1:next(a)>next(b)?1:0});
+  order.forEach(function(n){
+   var g=groups[n],up=g.filter(function(x){return dday(x.date)>=0}),ex=g.filter(function(x){return x.kind==="시험"}).length,
+       d=up.length?dday(up[0].date):-1,lab=up.length?(d===0?"D-DAY":"D-"+d):"종료",cls=!up.length?"past":d<=3?"near":"";
+   h+='<div class="grp'+(openSubj[n]?' open':'')+(up.length?'':' done')+'"><button class="ghead" data-n="'+esc(n)+'" aria-expanded="'+(openSubj[n]?'true':'false')+'">'
+    +'<span class="gname">'+esc(n)+'<span class="gmeta">'+[ex?"시험 "+ex:"",g.length-ex?"수행평가 "+(g.length-ex):""].filter(Boolean).join(" · ")
+    +(up.length?' · 다음: '+esc(up[0].title):'')+'</span></span>'
+    +'<span class="dd '+cls+'">'+lab+'</span><span class="garrow">▼</span></button>'
+    +'<div class="gbody">'+g.map(cardHtml).join("")+'</div></div>'});
+ }
+var l=$("list");l.innerHTML=h||'<div class="empty">'+(mine.length&&hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 일정이 아직 없어요.')+'</div>';
+ [].forEach.call(l.querySelectorAll(".ghead"),function(b){b.onclick=function(){var n=b.getAttribute("data-n");openSubj[n]=!openSubj[n];
+  var g=b.parentNode;g.classList.toggle("open",!!openSubj[n]);b.setAttribute("aria-expanded",openSubj[n]?"true":"false")}});
 }
 
 /* ---------- 일정 불러오기 ----------

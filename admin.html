@@ -76,6 +76,27 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toplink{float:right;font-size:14px;color:var(--sub)}
 .gr{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--line);color:var(--ink)}
 .card.editing-now{outline:3px solid var(--acc)}
+.modes{display:flex;gap:6px;margin:0 0 12px}
+.vmode{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:7px 14px;font-size:14px;font-weight:700}
+.vmode.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pastbtn{display:block;margin:6px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:6px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.calhead b{font-size:17px}
+.calhead button{border:0;background:none;font-size:20px;padding:2px 12px;border-radius:8px;color:var(--ink)}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--sub);text-align:center;padding-bottom:2px}
+.dow.sun{color:var(--hot)}
+.day{min-height:68px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden;color:var(--ink)}
+.day .n{font-size:12px;font-weight:700;padding-left:2px}
+.day.other{opacity:.35}
+.day.today{border:2px solid var(--acc)}
+.day.sel{outline:3px solid var(--acc);outline-offset:-1px}
+.ev{display:block;font-size:11px;line-height:1.35;border-radius:4px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blue-soft);color:var(--blue);font-weight:700}
+.ev.perf{background:var(--soft);color:var(--acc)}
+.ev.more{background:none;color:var(--sub);font-weight:400}
+.dayhead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;font-size:16px;font-weight:700}
+.dayhead button{background:var(--acc);color:var(--acc-ink);border:0;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}
 .badge{display:inline-block;font-size:11px;font-weight:900;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
 .badge.new{background:var(--hot);color:#fff}
 .badge.mod{background:var(--warn-soft);color:var(--warn)}
@@ -126,6 +147,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <div id="listWrap">
 <h2 style="font-size:17px;margin:26px 0 12px">게시된 일정 <button class="lnk" id="reload" style="margin-left:6px">새로고침</button></h2>
+<div class="modes" role="group" aria-label="보기 방식"><button class="vmode" data-m="cal">📅 달력</button><button class="vmode" data-m="list">목록</button></div>
 <div class="tabs" id="tabs"></div>
 <div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
 </div>
@@ -174,25 +196,66 @@ function newState(x){if(recent(x.created))return"new";if(x.updated&&x.updated!==
 function badge(x){var st=newState(x);return st==="new"?'<span class="badge new">NEW</span>':st==="mod"?'<span class="badge mod" title="'+esc(x.updated)+' 수정">수정됨</span>':""}
 function whereHtml(x){return x.place?' · 📍 '+esc(x.place):""}
 /* ---------- 목록 ---------- */
-function render(){
- var tb="";[["전체","전체 학년"],["1","1학년"],["2","2학년"],["3","3학년"]].forEach(function(t){tb+='<button class="tab'+(t[0]===filter?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'});
- var tabs=$("tabs");tabs.innerHTML=tb;
- [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
- var arr=notices.filter(function(x){return filter==="전체"||!x.grade||x.grade==="전체"||String(x.grade)===filter}).sort(function(a,b){
-  var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;return a.date<b.date?-1:a.date>b.date?1:0});
- var h="";
- arr.forEach(function(x){
+function adminCard(x){
   var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
-  h+='<div class="card'+(x.kind==="수행평가"?' perf':'')+(x.id===editId?' editing-now':'')+'"><div class="top"><div>'
+  return '<div class="card'+(x.kind==="수행평가"?' perf':'')+(x.id===editId?' editing-now':'')+'"><div class="top"><div>'
    +'<div class="subj"><span class="gr">'+(x.grade==="전체"?"전 학년":x.grade?esc(x.grade)+"학년":"학년 없음")+'</span><span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
    +'<div class="title">'+esc(x.title)+badge(x)+'</div><div class="date">'+fmt(x.date)+whereHtml(x)+'</div></div>'
    +'<div class="dd '+cls+'">'+lab+'</div></div>'
    +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
    +(fs.length?'<div class="att">'+attHtml(fs,false)+'</div>':'')
    +'<div class="acts"><button class="lnk" data-a="edit" data-i="'+esc(x.id)+'">수정·첨부</button>'
-   +'<button class="lnk del" data-a="del" data-i="'+esc(x.id)+'">삭제</button></div></div>'});
+   +'<button class="lnk del" data-a="del" data-i="'+esc(x.id)+'">삭제</button></div></div>'}
+/* ---------- 달력 보기 ---------- */
+var MODE_KEY="exam-notice-admin-mode", mode="cal", showPast=false, calMonth=null, selDay="";
+try{mode=localStorage.getItem(MODE_KEY)||"cal"}catch(e){}
+function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function calHtml(arr){
+ if(!calMonth){var t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1)}
+ var y=calMonth.getFullYear(),m=calMonth.getMonth(),start=new Date(y,m,1-new Date(y,m,1).getDay()),today=iso(0),by={};
+ arr.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
+ var h='<div class="cal"><div class="calhead"><button id="calPrev" aria-label="이전 달">‹</button><b>'+y+'년 '+(m+1)+'월</b><button id="calNext" aria-label="다음 달">›</button></div><div class="calgrid">';
+ "일월화수목금토".split("").forEach(function(d,i){h+='<div class="dow'+(i===0?' sun':'')+'">'+d+'</div>'});
+ for(var i=0;i<42;i++){
+  var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),evs=by[k]||[];
+  if(i===35&&d.getMonth()!==m)break;
+  h+='<button class="day'+(d.getMonth()!==m?' other':'')+(k===today?' today':'')+(k===selDay?' sel':'')+'" data-day="'+k+'" aria-label="'+fmt(k)+' 일정 '+evs.length+'개"><span class="n">'+d.getDate()+'</span>'
+   +evs.slice(0,2).map(function(x){return '<span class="ev'+(x.kind==="수행평가"?' perf':'')+'">'+esc(x.subj)+'</span>'}).join("")
+   +(evs.length>2?'<span class="ev more">+'+(evs.length-2)+'</span>':'')+'</button>';
+ }
+ h+='</div></div>';
+ if(selDay){var evs=by[selDay]||[];
+  h+='<div class="dayhead"><span>'+fmt(selDay)+' · '+evs.length+'개</span><button id="addOnDay">+ 이 날짜에 추가</button></div>';
+  h+=evs.length?evs.map(adminCard).join(""):'<div class="empty">이 날짜에는 일정이 없어요.</div>';
+ }else h+='<div class="empty" style="padding:14px 0">날짜를 누르면 그날 일정을 보고 바로 추가할 수 있어요.</div>';
+ return h}
+function bindCal(l){
+ if($("calPrev"))$("calPrev").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render()};
+ if($("calNext"))$("calNext").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);render()};
+ [].forEach.call(l.querySelectorAll(".day"),function(b){b.onclick=function(){var k=b.getAttribute("data-day");selDay=selDay===k?"":k;
+  var p=k.split("-");if(+p[1]-1!==calMonth.getMonth())calMonth=new Date(+p[0],+p[1]-1,1);render()}});
+ if($("addOnDay"))$("addOnDay").onclick=function(){if(editId)resetForm();$("f-date").value=selDay;$("form").scrollIntoView({behavior:"smooth"});setTimeout(function(){$("f-grade").focus()},400)};
+}
+function render(){
+ var tb="";[["전체","전체 학년"],["1","1학년"],["2","2학년"],["3","3학년"]].forEach(function(t){tb+='<button class="tab'+(t[0]===filter?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'});
+ var tabs=$("tabs");tabs.innerHTML=tb;
+ [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
+ var arr=notices.filter(function(x){return filter==="전체"||!x.grade||x.grade==="전체"||String(x.grade)===filter}).sort(function(a,b){
+  var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;return a.date<b.date?-1:a.date>b.date?1:0});
+ var h="",past=arr.filter(function(x){return dday(x.date)<0}),up=arr.filter(function(x){return dday(x.date)>=0});
+ [].forEach.call(document.querySelectorAll(".vmode"),function(b){b.classList.toggle("on",b.getAttribute("data-m")===mode);
+  b.onclick=function(){mode=b.getAttribute("data-m");try{localStorage.setItem(MODE_KEY,mode)}catch(e){}render()}});
+ if(mode==="cal")h=calHtml(arr);
+ else{
+  up.forEach(function(x){h+=adminCard(x)});
+  if(!up.length)h+='<div class="empty">다가오는 일정이 없어요. 위에서 추가해 보세요.</div>';
+  if(past.length){h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+past.length+'개 보기')+'</button>';
+   if(showPast)past.slice().reverse().forEach(function(x){h+=adminCard(x)})}
+ }
  var l=$("list");
  l.innerHTML=h||'<div class="empty">게시된 일정이 없어요. 위에서 추가해 보세요.</div>';
+ if($("pastBtn"))$("pastBtn").onclick=function(){showPast=!showPast;render()};
+ bindCal(l);
  [].forEach.call(l.querySelectorAll(".lnk"),function(b){b.onclick=function(){
   var id=b.getAttribute("data-i"),x=notices.filter(function(y){return y.id===id})[0];if(!x||busy)return;
   if(b.getAttribute("data-a")==="edit"){startEdit(x);return}

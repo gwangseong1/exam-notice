@@ -63,6 +63,7 @@ button{cursor:pointer}
 .install .go{background:var(--acc);color:var(--acc-ink);border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:14px}
 .install .x{background:none;border:0;color:var(--sub);font-size:18px;padding:0 4px}
 .calbtn{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:8px 0 0}
+.pastbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:6px}
 .calall{display:block;margin:6px auto 0;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700}
 dialog{border:0;border-radius:14px;padding:0;width:min(420px,92vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -208,6 +209,7 @@ function cardHtml(x){
   +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
   +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')
   +(d>=0?'<button class="calbtn" data-cal="'+esc(x.id)+'">📅 캘린더에 추가</button>':'')+'</div>'}
+var PAST_DAYS=30, showPast=false;
 function render(){
  if(!grade){$("views").style.display="none";$("tabs").innerHTML="";$("subjbar").innerHTML="";$("list").innerHTML='<div class="pick">👆 내 학년을 골라 주세요</div>';return}
  $("views").style.display="";
@@ -215,6 +217,9 @@ function render(){
  var tabs=$("tabs");tabs.innerHTML=tb;
  [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
  var mine=NOTICES.filter(function(x){return !x.grade||x.grade==="전체"||String(x.grade)===grade});
+ /* 지난 일정 정리: 날짜가 지난 일정은 기본으로 숨기고, 최근 30일 것만 '지난 일정 보기'로 볼 수 있어요 */
+ var pastAll=mine.filter(function(x){var d=dday(x.date);return d<0&&d>=-PAST_DAYS});
+ mine=mine.filter(function(x){return dday(x.date)>=0||(showPast&&dday(x.date)>=-PAST_DAYS)});
  renderSubjBar(mine);var hid=getHidden();
  var arr=mine.filter(function(x){return hid.indexOf(sname(x))<0&&(filter==="전체"||x.kind===filter)}).sort(function(a,b){
   var pa=dday(a.date)<0,pb=dday(b.date)<0;if(pa!==pb)return pa?1:-1;
@@ -238,11 +243,15 @@ function render(){
     +'<span class="dd '+cls+'">'+lab+'</span><span class="garrow">▼</span></button>'
     +'<div class="gbody">'+g.map(cardHtml).join("")+'</div></div>'});
  }
-var upc=arr.filter(function(x){return dday(x.date)>=0});lastShown=upc;
+ if(!arr.length)h+='<div class="empty">'+(hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 다가오는 일정이 없어요.')+'</div>';
+ var pastN=pastAll.filter(function(x){return hid.indexOf(sname(x))<0&&(filter==="전체"||x.kind===filter)}).length;
+ if(pastN)h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+pastN+'개 보기 (최근 '+PAST_DAYS+'일)')+'</button>';
+ var upc=arr.filter(function(x){return dday(x.date)>=0});lastShown=upc;
  if(upc.length)h+='<button class="calall" id="calAll">📅 보이는 일정 '+upc.length+'개 모두 캘린더에 추가</button>';
- var l=$("list");l.innerHTML=h||'<div class="empty">'+(mine.length&&hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 일정이 아직 없어요.')+'</div>';
+ var l=$("list");l.innerHTML=h||'<div class="empty">'+(mine.length&&hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 다가오는 일정이 없어요.')+'</div>';
  [].forEach.call(l.querySelectorAll(".ghead"),function(b){b.onclick=function(){var n=b.getAttribute("data-n");openSubj[n]=!openSubj[n];
   var g=b.parentNode;g.classList.toggle("open",!!openSubj[n]);b.setAttribute("aria-expanded",openSubj[n]?"true":"false")}});
+ if($("pastBtn"))$("pastBtn").onclick=function(){showPast=!showPast;render()};
 }
 
 /* ---------- 캘린더에 추가 ----------

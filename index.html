@@ -53,6 +53,9 @@ button{cursor:pointer}
 .gbody{display:none;padding:0 12px 4px}
 .grp.open .gbody{display:block}
 .gbody .card{margin-bottom:10px}
+.badge{display:inline-block;font-size:11px;font-weight:900;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
+.badge.new{background:var(--hot);color:#fff}
+.badge.mod{background:var(--warn-soft);color:var(--warn)}
 .install{display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px}
 .install.show{display:flex}
 .install img{width:36px;height:36px;border-radius:9px}
@@ -190,11 +193,17 @@ function renderSubjBar(list){
   var n=b.getAttribute("data-s"),h=getHidden(),i=h.indexOf(n);if(i>=0)h.splice(i,1);else h.push(n);setHidden(h);render()}});
  if($("sall"))$("sall").onclick=function(){setHidden([]);render()};
 }
+/* ---------- 새 일정 / 수정됨 표시 (최근 3일) ---------- */
+function ts(s){var m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null}
+function recent(s){var t=ts(s);return !!t&&(Date.now()-t)<3*864e5}
+function newState(x){if(recent(x.created))return"new";if(x.updated&&x.updated!==x.created&&recent(x.updated))return"mod";return""}
+function badge(x){var st=newState(x);return st==="new"?'<span class="badge new">NEW</span>':st==="mod"?'<span class="badge mod" title="'+esc(x.updated)+' 수정">수정됨</span>':""}
+function whereHtml(x){return x.place?' · 📍 '+esc(x.place):""}
 function cardHtml(x){
  var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
  return '<div class="card'+(x.kind==="수행평가"?' perf':'')+'"><div class="top"><div>'
-  +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+'</div>'
-  +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+'</div></div>'
+  +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+badge(x)+'</div>'
+  +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+whereHtml(x)+'</div></div>'
   +'<div class="dd '+cls+'">'+lab+'</div></div>'
   +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
   +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')
@@ -224,7 +233,7 @@ function render(){
    var g=groups[n],up=g.filter(function(x){return dday(x.date)>=0}),ex=g.filter(function(x){return x.kind==="시험"}).length,
        d=up.length?dday(up[0].date):-1,lab=up.length?(d===0?"D-DAY":"D-"+d):"종료",cls=!up.length?"past":d<=3?"near":"";
    h+='<div class="grp'+(openSubj[n]?' open':'')+(up.length?'':' done')+'"><button class="ghead" data-n="'+esc(n)+'" aria-expanded="'+(openSubj[n]?'true':'false')+'">'
-    +'<span class="gname">'+esc(n)+'<span class="gmeta">'+[ex?"시험 "+ex:"",g.length-ex?"수행평가 "+(g.length-ex):""].filter(Boolean).join(" · ")
+    +'<span class="gname">'+esc(n)+(g.some(function(x){return newState(x)==="new"})?'<span class="badge new">NEW</span>':g.some(function(x){return newState(x)==="mod"})?'<span class="badge mod">수정됨</span>':'')+'<span class="gmeta">'+[ex?"시험 "+ex:"",g.length-ex?"수행평가 "+(g.length-ex):""].filter(Boolean).join(" · ")
     +(up.length?' · 다음: '+esc(up[0].title):'')+'</span></span>'
     +'<span class="dd '+cls+'">'+lab+'</span><span class="garrow">▼</span></button>'
     +'<div class="gbody">'+g.map(cardHtml).join("")+'</div></div>'});
@@ -241,13 +250,13 @@ var upc=arr.filter(function(x){return dday(x.date)>=0});lastShown=upc;
 var lastShown=[], calTarget=[];
 function ymd(ds,add){var p=ds.split("-"),d=new Date(p[0],p[1]-1,+p[2]+(add||0));return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
 function evTitle(x){return "["+x.subj+"] "+x.title+" ("+x.kind+")"}
-function evDesc(x){return (x.body||"")+"\n\n시험·수행평가 안내판: "+location.origin+location.pathname}
+function evDesc(x){return (x.place?"장소: "+x.place+"\n":"")+(x.body||"")+"\n\n시험·수행평가 안내판: "+location.origin+location.pathname}
 function icsEsc(t){return String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n")}
 function makeIcs(list){
  var now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
  var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//exam-notice//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
  list.forEach(function(x){L.push("BEGIN:VEVENT","UID:"+x.id+"-"+x.date+"@exam-notice","DTSTAMP:"+now,
-  "DTSTART;VALUE=DATE:"+ymd(x.date),"DTEND;VALUE=DATE:"+ymd(x.date,1),"SUMMARY:"+icsEsc(evTitle(x)),"DESCRIPTION:"+icsEsc(evDesc(x)),
+  "DTSTART;VALUE=DATE:"+ymd(x.date),"DTEND;VALUE=DATE:"+ymd(x.date,1),"SUMMARY:"+icsEsc(evTitle(x)),"DESCRIPTION:"+icsEsc(evDesc(x)),"LOCATION:"+icsEsc(x.place||""),
   "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc("내일: "+evTitle(x)),"TRIGGER:-PT15H","END:VALARM","END:VEVENT")});
  L.push("END:VCALENDAR");return L.join("\r\n")}
 function openCal(list){calTarget=list;
@@ -255,7 +264,7 @@ function openCal(list){calTarget=list;
  $("calSub").textContent=list.length>1?"지금 보이는 다가오는 일정을 한꺼번에 추가해요.":evTitle(list[0])+" · "+fmt(list[0].date);
  var g=$("calGoogle");
  if(list.length===1){var x=list[0];g.style.display="";
-  g.href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(evTitle(x))+"&dates="+ymd(x.date)+"/"+ymd(x.date,1)+"&details="+encodeURIComponent(evDesc(x))}
+  g.href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(evTitle(x))+"&dates="+ymd(x.date)+"/"+ymd(x.date,1)+"&details="+encodeURIComponent(evDesc(x))+(x.place?"&location="+encodeURIComponent(x.place):"")}
  else g.style.display="none"; // 구글 캘린더 링크는 한 번에 하나만 돼요
  $("calDlg").showModal()}
 $("calIcs").onclick=function(){

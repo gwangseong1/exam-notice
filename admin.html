@@ -80,6 +80,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .vmode{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:7px 14px;font-size:14px;font-weight:700}
 .vmode.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pastbtn{display:block;margin:6px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:6px}
+.purge{display:block;margin:4px auto 10px;background:none;border:1.5px solid var(--hot);color:var(--hot);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:700}
 .cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
 .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .calhead b{font-size:17px}
@@ -250,11 +251,12 @@ function render(){
   up.forEach(function(x){h+=adminCard(x)});
   if(!up.length)h+='<div class="empty">다가오는 일정이 없어요. 위에서 추가해 보세요.</div>';
   if(past.length){h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+past.length+'개 보기')+'</button>';
-   if(showPast)past.slice().reverse().forEach(function(x){h+=adminCard(x)})}
+   if(showPast){h+='<button class="purge" id="purgeBtn">🗑 지난 일정 '+past.length+'개 모두 삭제</button>';past.slice().reverse().forEach(function(x){h+=adminCard(x)})}}
  }
  var l=$("list");
  l.innerHTML=h||'<div class="empty">게시된 일정이 없어요. 위에서 추가해 보세요.</div>';
  if($("pastBtn"))$("pastBtn").onclick=function(){showPast=!showPast;render()};
+ if($("purgeBtn"))$("purgeBtn").onclick=function(){purgePast(past)};
  bindCal(l);
  [].forEach.call(l.querySelectorAll(".lnk"),function(b){b.onclick=function(){
   var id=b.getAttribute("data-i"),x=notices.filter(function(y){return y.id===id})[0];if(!x||busy)return;
@@ -264,6 +266,16 @@ function render(){
   post({action:"delete",id:id}).then(function(){if(editId===id)resetForm();toast("삭제했어요.");return refresh()})
    .catch(function(e){alert("삭제하지 못했어요. "+e.message)}).then(function(){setBusy(false)})}});
 }
+/* ---------- 지난 일정 한꺼번에 삭제 (지금 고른 학년 기준) ---------- */
+function purgePast(list){
+ if(busy||!list.length)return;
+ var who=filter==="전체"?"전체 학년":filter==="1"||filter==="2"||filter==="3"?filter+"학년(전 학년 일정 포함)":"";
+ if(!confirm(who+"의 날짜가 지난 일정 "+list.length+"개를 모두 삭제할까요?\n\n삭제하면 되돌릴 수 없어요. 첨부 파일은 구글 드라이브 휴지통으로 이동해요."))return;
+ setBusy(true);var n=0,fail=0,chain=Promise.resolve();
+ list.forEach(function(x){chain=chain.then(function(){toast("지난 일정 삭제 중… ("+(++n)+"/"+list.length+")",0);
+  return post({action:"delete",id:x.id}).catch(function(){fail++})})});
+ chain.then(function(){toast(fail?"삭제하지 못한 일정이 "+fail+"개 있어요. 다시 시도해 주세요.":"지난 일정 "+list.length+"개를 삭제했어요.");showPast=false;return refresh()})
+  .catch(function(){toast("목록을 다시 불러오지 못했어요.")}).then(function(){setBusy(false)})}
 function refresh(){return getList().then(function(j){notices=j.notices||[];render()})}
 $("reload").onclick=function(){refresh().catch(function(){toast("불러오지 못했어요.")})};
 

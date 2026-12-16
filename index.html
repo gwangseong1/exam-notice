@@ -64,6 +64,22 @@ button{cursor:pointer}
 .install .x{background:none;border:0;color:var(--sub);font-size:18px;padding:0 4px}
 .calbtn{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:8px 0 0}
 .pastbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;padding:6px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.calhead b{font-size:17px}
+.calhead button{border:0;background:none;font-size:20px;padding:2px 12px;border-radius:8px;color:var(--ink)}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--sub);text-align:center;padding-bottom:2px}
+.dow.sun{color:var(--hot)}
+.day{min-height:64px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden;color:var(--ink)}
+.day .n{font-size:12px;font-weight:700;padding-left:2px}
+.day.other{opacity:.35}
+.day.today{border:2px solid var(--acc)}
+.day.sel{outline:3px solid var(--acc);outline-offset:-1px}
+.ev{display:block;font-size:11px;line-height:1.35;border-radius:4px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blue-soft);color:var(--blue);font-weight:700}
+.ev.perf{background:var(--soft);color:var(--acc)}
+.ev.more{background:none;color:var(--sub);font-weight:400}
+.dayhead{margin:4px 0 10px;font-size:16px;font-weight:700}
 .calall{display:block;margin:6px auto 0;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700}
 dialog{border:0;border-radius:14px;padding:0;width:min(420px,92vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -136,7 +152,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </div>
 <div class="tabs" id="tabs"></div>
 <div class="subjbar" id="subjbar"></div>
-<div class="views" id="views"><button class="vbtn" data-v="subj">과목별</button><button class="vbtn" data-v="date">날짜순</button></div>
+<div class="views" id="views"><button class="vbtn" data-v="subj">과목별</button><button class="vbtn" data-v="date">날짜순</button><button class="vbtn" data-v="cal">달력</button></div>
 <div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
 <p class="note" id="note">일정은 바뀔 수 있으니 선생님 공지도 꼭 함께 확인하세요. 사진·PDF는 눌러서 크게 보거나 내려받을 수 있어요.</p>
 <dialog id="calDlg"><div class="dlg">
@@ -210,13 +226,40 @@ function cardHtml(x){
   +(fs.length?'<div class="att">'+attHtml(fs)+'</div>':'')
   +(d>=0?'<button class="calbtn" data-cal="'+esc(x.id)+'">📅 캘린더에 추가</button>':'')+'</div>'}
 var PAST_DAYS=30, showPast=false;
+/* ---------- 달력 보기 ---------- */
+var calMonth=null, selDay="";
+function dkey(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function stuCal(list){
+ if(!calMonth){var t=new Date();calMonth=new Date(t.getFullYear(),t.getMonth(),1)}
+ var y=calMonth.getFullYear(),m=calMonth.getMonth(),start=new Date(y,m,1-new Date(y,m,1).getDay()),today=iso(0),by={};
+ list.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
+ var h='<div class="cal"><div class="calhead"><button id="calPrev" aria-label="이전 달">‹</button><b>'+y+'년 '+(m+1)+'월</b><button id="calNext" aria-label="다음 달">›</button></div><div class="calgrid">';
+ "일월화수목금토".split("").forEach(function(d,i){h+='<div class="dow'+(i===0?' sun':'')+'">'+d+'</div>'});
+ for(var i=0;i<42;i++){
+  var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=dkey(d),evs=by[k]||[];
+  if(i===35&&d.getMonth()!==m)break;
+  h+='<button class="day'+(d.getMonth()!==m?' other':'')+(k===today?' today':'')+(k===selDay?' sel':'')+'" data-day="'+k+'" aria-label="'+fmt(k)+' 일정 '+evs.length+'개"><span class="n">'+d.getDate()+'</span>'
+   +evs.slice(0,2).map(function(x){return '<span class="ev'+(x.kind==="수행평가"?' perf':'')+'">'+esc(x.subj)+'</span>'}).join("")
+   +(evs.length>2?'<span class="ev more">+'+(evs.length-2)+'</span>':'')+'</button>';
+ }
+ h+='</div></div>';
+ if(selDay){var evs=by[selDay]||[];
+  h+='<div class="dayhead">'+fmt(selDay)+' · '+evs.length+'개</div>'+(evs.length?evs.map(cardHtml).join(""):'<div class="empty">이 날짜에는 일정이 없어요.</div>');
+ }else h+='<div class="empty" style="padding:14px 0">날짜를 누르면 그날 시험·수행평가가 보여요.</div>';
+ return h}
+function bindStuCal(l){
+ if($("calPrev"))$("calPrev").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render()};
+ if($("calNext"))$("calNext").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);render()};
+ [].forEach.call(l.querySelectorAll(".day"),function(b){b.onclick=function(){var k=b.getAttribute("data-day");selDay=selDay===k?"":k;
+  var p=k.split("-");if(+p[1]-1!==calMonth.getMonth())calMonth=new Date(+p[0],+p[1]-1,1);render()}});
+}
 function render(){
  if(!grade){$("views").style.display="none";$("tabs").innerHTML="";$("subjbar").innerHTML="";$("list").innerHTML='<div class="pick">👆 내 학년을 골라 주세요</div>';return}
  $("views").style.display="";
  var tb="";["전체","시험","수행평가"].forEach(function(t){tb+='<button class="tab'+(t===filter?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
  var tabs=$("tabs");tabs.innerHTML=tb;
  [].forEach.call(tabs.children,function(b){b.onclick=function(){filter=b.getAttribute("data-t");render()}});
- var mine=NOTICES.filter(function(x){return !x.grade||x.grade==="전체"||String(x.grade)===grade});
+ var mine=NOTICES.filter(function(x){return !x.grade||x.grade==="전체"||String(x.grade)===grade}),mineAll=mine;
  /* 지난 일정 정리: 날짜가 지난 일정은 기본으로 숨기고, 최근 30일 것만 '지난 일정 보기'로 볼 수 있어요 */
  var pastAll=mine.filter(function(x){var d=dday(x.date);return d<0&&d>=-PAST_DAYS});
  mine=mine.filter(function(x){return dday(x.date)>=0||(showPast&&dday(x.date)>=-PAST_DAYS)});
@@ -227,7 +270,8 @@ function render(){
  var h="";
  [].forEach.call(document.querySelectorAll(".vbtn"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===view);
   b.onclick=function(){view=b.getAttribute("data-v");try{localStorage.setItem(VIEW_KEY,view)}catch(e){}render()}});
- if(view==="date")arr.forEach(function(x){h+=cardHtml(x)});
+ if(view==="cal")h=stuCal(mineAll.filter(function(x){return hid.indexOf(sname(x))<0&&(filter==="전체"||x.kind===filter)}));
+ else if(view==="date")arr.forEach(function(x){h+=cardHtml(x)});
  else{
   // 과목별로 묶기: 다가오는 일정이 가까운 과목부터
   var groups={},order=[];
@@ -243,15 +287,16 @@ function render(){
     +'<span class="dd '+cls+'">'+lab+'</span><span class="garrow">▼</span></button>'
     +'<div class="gbody">'+g.map(cardHtml).join("")+'</div></div>'});
  }
- if(!arr.length)h+='<div class="empty">'+(hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 다가오는 일정이 없어요.')+'</div>';
+ if(view!=="cal"&&!arr.length)h+='<div class="empty">'+(hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 다가오는 일정이 없어요.')+'</div>';
  var pastN=pastAll.filter(function(x){return hid.indexOf(sname(x))<0&&(filter==="전체"||x.kind===filter)}).length;
- if(pastN)h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+pastN+'개 보기 (최근 '+PAST_DAYS+'일)')+'</button>';
+ if(pastN&&view!=="cal")h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+pastN+'개 보기 (최근 '+PAST_DAYS+'일)')+'</button>';
  var upc=arr.filter(function(x){return dday(x.date)>=0});lastShown=upc;
  if(upc.length)h+='<button class="calall" id="calAll">📅 보이는 일정 '+upc.length+'개 모두 캘린더에 추가</button>';
  var l=$("list");l.innerHTML=h||'<div class="empty">'+(mine.length&&hid.length?'보이는 일정이 없어요. 숨긴 과목이 있는지 확인해 보세요.':grade+'학년 다가오는 일정이 없어요.')+'</div>';
  [].forEach.call(l.querySelectorAll(".ghead"),function(b){b.onclick=function(){var n=b.getAttribute("data-n");openSubj[n]=!openSubj[n];
   var g=b.parentNode;g.classList.toggle("open",!!openSubj[n]);b.setAttribute("aria-expanded",openSubj[n]?"true":"false")}});
  if($("pastBtn"))$("pastBtn").onclick=function(){showPast=!showPast;render()};
+ bindStuCal(l);
 }
 
 /* ---------- 캘린더에 추가 ----------

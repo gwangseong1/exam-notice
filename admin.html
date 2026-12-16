@@ -126,6 +126,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  <button class="btn" id="keyGo">들어가기</button>
 </div>
 
+<div id="listWrap">
+<h2 style="font-size:17px;margin:8px 0 12px">일정 달력 <button class="lnk" id="reload" style="margin-left:6px">새로고침</button></h2>
+<div class="modes" role="group" aria-label="보기 방식"><button class="vmode" data-m="cal">📅 달력</button><button class="vmode" data-m="list">목록</button></div>
+<div class="tabs" id="tabs"></div>
+<div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
+</div>
+
 <div class="add" id="form">
 <h2 id="formTitle">일정 추가</h2>
 <div class="g">
@@ -144,13 +151,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  <button class="btn" id="save">게시하기</button>
  <button class="btn ghost" id="cancel" style="display:none">수정 취소</button>
 </div>
-</div>
-
-<div id="listWrap">
-<h2 style="font-size:17px;margin:26px 0 12px">게시된 일정 <button class="lnk" id="reload" style="margin-left:6px">새로고침</button></h2>
-<div class="modes" role="group" aria-label="보기 방식"><button class="vmode" data-m="cal">📅 달력</button><button class="vmode" data-m="list">목록</button></div>
-<div class="tabs" id="tabs"></div>
-<div id="list"><div class="empty">일정을 불러오는 중이에요…</div></div>
 </div>
 
 <p class="note">‘게시하기’를 누르면 바로 학생 화면에 반영돼요. 여러 선생님이 동시에 써도 서로의 일정을 덮어쓰지 않아요. 시험 날짜가 30일 지난 일정은 자동으로 삭제돼요. 선생님용 링크는 선생님들끼리만 공유해 주세요.</p>
@@ -226,14 +226,15 @@ function calHtml(arr){
  }
  h+='</div></div>';
  if(selDay){var evs=by[selDay]||[];
-  h+='<div class="dayhead"><span>'+fmt(selDay)+' · '+evs.length+'개</span><button id="addOnDay">+ 이 날짜에 추가</button></div>';
+  h+='<div class="dayhead"><span>'+fmt(selDay)+' · '+evs.length+'개</span><button id="addOnDay">↓ 이 날짜에 추가</button></div>';
   h+=evs.length?evs.map(adminCard).join(""):'<div class="empty">이 날짜에는 일정이 없어요.</div>';
- }else h+='<div class="empty" style="padding:14px 0">날짜를 누르면 그날 일정을 보고 바로 추가할 수 있어요.</div>';
+ }else h+='<div class="empty" style="padding:14px 0">날짜를 누르면 그날 일정이 보이고, 아래 입력 칸에 날짜가 채워져요.</div>';
  return h}
 function bindCal(l){
  if($("calPrev"))$("calPrev").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render()};
  if($("calNext"))$("calNext").onclick=function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);render()};
  [].forEach.call(l.querySelectorAll(".day"),function(b){b.onclick=function(){var k=b.getAttribute("data-day");selDay=selDay===k?"":k;
+  if(selDay&&!editId){$("f-date").value=selDay;toast(fmt(selDay)+" · 아래 ‘일정 추가’에 날짜를 넣었어요")}
   var p=k.split("-");if(+p[1]-1!==calMonth.getMonth())calMonth=new Date(+p[0],+p[1]-1,1);render()}});
  if($("addOnDay"))$("addOnDay").onclick=function(){if(editId)resetForm();$("f-date").value=selDay;$("form").scrollIntoView({behavior:"smooth"});setTimeout(function(){$("f-grade").focus()},400)};
 }
@@ -249,12 +250,12 @@ function render(){
  if(mode==="cal")h=calHtml(arr);
  else{
   up.forEach(function(x){h+=adminCard(x)});
-  if(!up.length)h+='<div class="empty">다가오는 일정이 없어요. 위에서 추가해 보세요.</div>';
+  if(!up.length)h+='<div class="empty">다가오는 일정이 없어요. 아래에서 추가해 보세요.</div>';
   if(past.length){h+='<button class="pastbtn" id="pastBtn">'+(showPast?'지난 일정 숨기기':'지난 일정 '+past.length+'개 보기')+'</button>';
    if(showPast){h+='<button class="purge" id="purgeBtn">🗑 지난 일정 '+past.length+'개 모두 삭제</button>';past.slice().reverse().forEach(function(x){h+=adminCard(x)})}}
  }
  var l=$("list");
- l.innerHTML=h||'<div class="empty">게시된 일정이 없어요. 위에서 추가해 보세요.</div>';
+ l.innerHTML=h||'<div class="empty">게시된 일정이 없어요. 아래에서 추가해 보세요.</div>';
  if($("pastBtn"))$("pastBtn").onclick=function(){showPast=!showPast;render()};
  if($("purgeBtn"))$("purgeBtn").onclick=function(){purgePast(past)};
  bindCal(l);

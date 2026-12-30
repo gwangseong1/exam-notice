@@ -55,6 +55,7 @@ button{cursor:pointer}
 .gbody .card{margin-bottom:10px}
 .badge{display:inline-block;font-size:11px;font-weight:900;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
 .badge.new{background:var(--hot);color:#fff}
+.badge.smp{background:var(--line);color:var(--sub)}
 .badge.mod{background:var(--warn-soft);color:var(--warn)}
 .install{display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px}
 .install.show{display:flex}
@@ -214,12 +215,13 @@ function renderSubjBar(list){
 function ts(s){var m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null}
 function recent(s){var t=ts(s);return !!t&&(Date.now()-t)<3*864e5}
 function newState(x){if(recent(x.created))return"new";if(x.updated&&x.updated!==x.created&&recent(x.updated))return"mod";return""}
+function sampleTag(x){return x.sample?'<span class="badge smp">예시</span>':''}
 function badge(x){var st=newState(x);return st==="new"?'<span class="badge new">NEW</span>':st==="mod"?'<span class="badge mod" title="'+esc(x.updated)+' 수정">수정됨</span>':""}
 function whereHtml(x){return x.place?' · 📍 '+esc(x.place):""}
 function cardHtml(x){
  var d=dday(x.date),lab=d===0?"D-DAY":d>0?"D-"+d:"종료",cls=d<0?"past":d<=3?"near":"",fs=x.files||[];
  return '<div class="card'+(x.kind==="수행평가"?' perf':'')+'"><div class="top"><div>'
-  +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+badge(x)+'</div>'
+  +'<div class="subj">'+(x.grade==="전체"?'<span class="gr">전 학년</span>':'')+'<span class="kind">'+esc(x.kind)+'</span>'+esc(x.subj)+badge(x)+sampleTag(x)+'</div>'
   +'<div class="title">'+esc(x.title)+'</div><div class="date">'+fmt(x.date)+whereHtml(x)+'</div></div>'
   +'<div class="dd '+cls+'">'+lab+'</div></div>'
   +(x.body?'<div class="body">'+esc(x.body)+'</div>':'')
@@ -356,10 +358,14 @@ function show(list,updated,demo){NOTICES=list||[];
 function fail(){$("list").innerHTML='<div class="empty">일정을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</div>'}
 function addScript(src,ok,bad){var s=document.createElement("script");s.src=src+"?t="+Date.now();s.onload=ok;s.onerror=bad;document.head.appendChild(s)}
 addScript("config.js",start,start);
+/* 예시 일정: config.js 의 SHOW_SAMPLES 가 true 면 samples.js 를 함께 보여 줌 */
+function withSamples(list,cb){
+ if(!window.SHOW_SAMPLES)return cb(list);
+ addScript("samples.js",function(){cb((list||[]).concat(window.SAMPLE_NOTICES||[]))},function(){cb(list)})}
 function start(){
  if(window.SCRIPT_URL){
   fetch(window.SCRIPT_URL+"?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
-   if(!j.ok)throw 0;show(j.notices,j.updated,false)}).catch(fail);
+   if(!j.ok)throw 0;withSamples(j.notices,function(l){show(l,j.updated,false)})}).catch(function(){withSamples([],function(l){l.length?show(l,"",false):fail()})});
  }else addScript("notices.js",function(){show(window.NOTICES,window.NOTICES_UPDATED,true)},fail);
 }
 </script>
